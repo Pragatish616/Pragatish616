@@ -1,0 +1,33 @@
+name: Redraw the game
+
+on:
+  schedule:
+    - cron: "47 19 * * *"   # 01:17 in India
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["game/**", ".github/workflows/game.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 game/make_game.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # The board lives on its own branch, so main holds only hand-made commits.
+      - name: Save the new board
+        run: |
+          cd board
+          git init -q -b game
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Redraw the game" --author "Pragatish Natarajan <203850303+Pragatish616@users.noreply.github.com>"
+          git push -q --force "${BOARD_REMOTE:-https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git}" game
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
